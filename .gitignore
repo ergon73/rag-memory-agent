@@ -26,3 +26,8 @@ Thumbs.db
 # Logs
 *.log
 logs/
+
+# Internal documentation (not for public repo)
+human-readme.md
+genai-readme.md
+.cursorrules
