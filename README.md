@@ -143,13 +143,18 @@ PINECONE_METRIC=cosine
 
 ## 📚 Documentation
 
-- `human-readme.md` - Detailed setup instructions
 - `REPORT.md` - Comprehensive test report
 - `LOGGING.md` - Logging system documentation
+- `GITHUB_INFO.md` - GitHub repository information
 
 ## 🐛 Troubleshooting
 
-See `human-readme.md` for common issues and solutions.
+Common issues and solutions:
+
+- **Import errors**: Check that all dependencies are installed (`pip install -r requirements.txt`)
+- **Pinecone connection errors**: Verify API key and index name in `.env`
+- **Empty search results**: Add URLs to knowledge base using `agent.process_url()` or `/add_url` command
+- **Encoding errors in Windows**: Logs use UTF-8 encoding, console may show garbled text but functionality works
 
 ## 📄 License
 
