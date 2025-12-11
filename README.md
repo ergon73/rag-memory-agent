@@ -162,6 +162,9 @@ MIT
 
 ## 👨‍💻 Author
 
+**Георгий Белянин (Georgy Belyanin)**  
+📧 georgy.belyanin@gmail.com
+
 Created as part of Vibe Coding course
 
 ## 🙏 Acknowledgments
