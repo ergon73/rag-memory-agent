@@ -1,0 +1,519 @@
+# .cursorrules для проекта RAG-агента с Pinecone
+
+## 🎯 Контекст проекта
+Это проект RAG-агента (Retrieval-Augmented Generation) с использованием LangChain, Pinecone и OpenAI.
+Цель: создание агента с долговременной памятью, обработкой URL и интеграцией с внешними API.
+
+---
+
+## 🧠 Память и знания о библиотеках
+
+### ⚠️ КРИТИЧЕСКИ ВАЖНО: Устаревшие данные LangChain
+
+**Проблема:** ChatGPT и Cursor имеют устаревшие знания о LangChain (2023-2024).
+За последний год импорты и структура пакетов полностью изменились.
+
+### ✅ ПРАВИЛЬНЫЕ импорты (2024+)
+
+```python
+# Pinecone Vector Store
+from langchain_pinecone import PineconeVectorStore  # ✅ ПРАВИЛЬНО
+
+# OpenAI компоненты  
+from langchain_openai import OpenAIEmbeddings, ChatOpenAI  # ✅ ПРАВИЛЬНО
+
+# Community загрузчики
+from langchain_community.document_loaders import WebBaseLoader  # ✅ ПРАВИЛЬНО
+
+# Text Splitters
+from langchain_text_splitters import RecursiveCharacterTextSplitter  # ✅ ПРАВИЛЬНО
+
+# Core компоненты
+from langchain_core.tools import tool  # ✅ ПРАВИЛЬНО
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder  # ✅ ПРАВИЛЬНО
+
+# Agents
+from langchain.agents import create_tool_calling_agent, AgentExecutor  # ✅ ПРАВИЛЬНО
+
+# Pinecone клиент
+from pinecone import Pinecone  # ✅ ПРАВИЛЬНО (НЕ pinecone-client!)
+```
+
+### ❌ УСТАРЕВШИЕ импорты (НЕ ИСПОЛЬЗОВАТЬ!)
+
+```python
+# ❌ УСТАРЕЛО - НЕ РАБОТАЕТ!
+from langchain.vectorstores import Pinecone
+from langchain.embeddings import OpenAIEmbeddings
+from langchain.chat_models import ChatOpenAI
+from langchain.document_loaders import WebBaseLoader
+from langchain.text_splitter import RecursiveCharacterTextSplitter
+
+# ❌ УСТАРЕЛО - пакет переименован!
+import pinecone  # старый способ
+pinecone.init(api_key="...", environment="...")  # старый способ
+```
+
+---
+
+## 📦 Управление зависимостями
+
+### ✅ ПРАВИЛЬНЫЕ пакеты в requirements.txt
+
+```txt
+langchain                  # Core framework
+langchain-openai          # OpenAI интеграция (embeddings, chat)
+langchain-pinecone        # Pinecone векторное хранилище
+langchain-community       # Community загрузчики (WebBaseLoader)
+langchain-text-splitters  # Text splitters
+pinecone                  # Pinecone клиент (НЕ pinecone-client!)
+beautifulsoup4            # HTML парсинг
+requests                  # HTTP запросы
+python-dotenv             # Переменные окружения
+python-telegram-bot       # Telegram бот (опционально)
+```
+
+### ❌ ПРОБЛЕМНЫЕ пакеты (НЕ ИСПОЛЬЗОВАТЬ!)
+
+```txt
+pinecone-client  # ❌ Вызывает конфликты версий, используй просто "pinecone"
+langchain-core   # ❌ Уже включен в "langchain", не нужен отдельно
+```
+
+### 🔧 Версии пакетов
+
+**Не указывай жесткие версии** (типа `langchain==0.1.0`) в requirements.txt, если это не критично.
+Позволь pip установить совместимые версии автоматически.
+
+**Исключение:** Если возникают конфликты, можно зафиксировать работающие версии:
+```txt
+langchain>=0.2.0
+langchain-pinecone>=0.1.0
+```
+
+---
+
+## 🛡 Безопасность и секреты
+
+### Переменные окружения
+
+**ВСЕГДА используй `os.getenv()` и `python-dotenv`.**
+
+```python
+# ✅ ПРАВИЛЬНО
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
+api_key = os.getenv('OPENAI_API_KEY')
+if not api_key:
+    raise ValueError("OPENAI_API_KEY не установлен!")
+```
+
+**НИКОГДА не хардкодь ключи:**
+```python
+# ❌ НЕПРАВИЛЬНО
+api_key = "sk-1234567890abcdef"  # НЕ ДЕЛАЙ ТАК!
+```
+
+### .env файл
+
+Создавай `.env.example` с шаблонами, а реальные ключи храни в `.env` (добавь в `.gitignore`!).
+
+```env
+# .env.example (шаблон для Git)
+OPENAI_API_KEY=your-key-here
+PINECONE_API_KEY=your-key-here
+
+# .env (реальный, НЕ коммитить!)
+OPENAI_API_KEY=sk-реальный-ключ
+PINECONE_API_KEY=pcsk-реальный-ключ
+```
+
+---
+
+## 📝 Стиль кода
+
+### Type Hints (аннотации типов)
+
+**ВСЕГДА добавляй type hints:**
+
+```python
+# ✅ ПРАВИЛЬНО
+def process_url(self, url: str) -> str:
+    """Обрабатывает URL и возвращает результат"""
+    pass
+
+def search(self, query: str, k: int = 3) -> list[str]:
+    """Поиск в базе"""
+    pass
+```
+
+### Docstrings на русском
+
+**Все функции и классы должны иметь docstrings на русском языке:**
+
+```python
+# ✅ ПРАВИЛЬНО
+def init_agent(self) -> None:
+    """
+    Инициализирует агента с инструментами.
+    
+    Создает:
+    - LLM (ChatOpenAI)
+    - Список инструментов (Tools)
+    - Промпт для агента
+    - AgentExecutor
+    """
+    pass
+```
+
+### Комментарии на русском
+
+```python
+# ✅ ПРАВИЛЬНО
+# Разбиваем текст на чанки по 1000 символов
+chunks = text_splitter.split_text(text)
+
+# ❌ НЕПРАВИЛЬНО
+# Split text into chunks of 1000 characters
+chunks = text_splitter.split_text(text)
+```
+
+---
+
+## ⚙️ Специфика RAG-систем
+
+### Chunking (разбиение на чанки)
+
+**ОБЯЗАТЕЛЬНО дели длинный текст на чанки:**
+
+```python
+# ✅ ПРАВИЛЬНО
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+text_splitter = RecursiveCharacterTextSplitter(
+    chunk_size=1000,      # Размер чанка в символах
+    chunk_overlap=200     # Перекрытие между чанками
+)
+
+chunks = text_splitter.split_documents(documents)
+```
+
+**Зачем:**
+- Избегаем превышения лимитов токенов
+- Улучшаем качество поиска (более точные embeddings)
+- Оптимизируем использование контекста LLM
+
+**Рекомендуемые параметры:**
+- `chunk_size`: 500-1500 символов (обычно 1000)
+- `chunk_overlap`: 100-300 символов (обычно 200)
+
+### Pinecone Index
+
+**Проверяй существование индекса перед записью:**
+
+```python
+# ✅ ПРАВИЛЬНО
+from pinecone import Pinecone
+
+pc = Pinecone(api_key=os.getenv('PINECONE_API_KEY'))
+
+# Проверка существования индекса
+index_name = os.getenv('PINECONE_INDEX_NAME')
+if index_name not in pc.list_indexes().names():
+    raise ValueError(f"Индекс '{index_name}' не существует в Pinecone!")
+
+index = pc.Index(index_name)
+```
+
+### Embeddings
+
+**Размерность эмбеддингов должна совпадать с индексом:**
+
+```python
+# ✅ ПРАВИЛЬНО
+# Pinecone индекс создан с dimension=1536
+embeddings = OpenAIEmbeddings(
+    model="text-embedding-3-small"  # dimension=1536
+)
+
+# ❌ НЕПРАВИЛЬНО
+# Pinecone индекс создан с dimension=1536
+embeddings = OpenAIEmbeddings(
+    model="text-embedding-3-large"  # dimension=3072 - НЕ СОВПАДАЕТ!
+)
+```
+
+**Популярные модели:**
+- `text-embedding-3-small`: 1536 dimensions (быстро, дешево)
+- `text-embedding-3-large`: 3072 dimensions (медленнее, дороже, точнее)
+
+---
+
+## 🔧 Декораторы и Tools
+
+### Использование @tool
+
+**Все инструменты агента должны использовать декоратор `@tool`:**
+
+```python
+# ✅ ПРАВИЛЬНО
+from langchain_core.tools import tool
+
+@tool
+def get_cat_fact() -> str:
+    """
+    Получает случайный факт о кошках из API.
+    
+    Returns:
+        str: Интересный факт о кошках
+    """
+    import requests
+    response = requests.get("https://catfact.ninja/fact")
+    return response.json()['fact']
+```
+
+**Важно:**
+- Docstring обязателен (он используется агентом для понимания назначения инструмента!)
+- Type hints обязательны
+- Функция должна быть чистой (без self, если это не метод класса)
+
+### Создание агента
+
+```python
+# ✅ ПРАВИЛЬНО
+from langchain.agents import create_tool_calling_agent, AgentExecutor
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+
+tools = [search_tool, api_tool]  # Список инструментов
+
+prompt = ChatPromptTemplate.from_messages([
+    ("system", "Ты умный ассистент с доступом к инструментам."),
+    MessagesPlaceholder(variable_name="chat_history", optional=True),
+    ("human", "{input}"),
+    MessagesPlaceholder(variable_name="agent_scratchpad")
+])
+
+agent = create_tool_calling_agent(llm, tools, prompt)
+agent_executor = AgentExecutor(agent=agent, tools=tools, verbose=True)
+```
+
+---
+
+## 🐛 Обработка ошибок
+
+### Try-Except блоки
+
+**ВСЕГДА оборачивай внешние вызовы в try-except:**
+
+```python
+# ✅ ПРАВИЛЬНО
+def process_url(self, url: str) -> str:
+    """Обрабатывает URL"""
+    try:
+        loader = WebBaseLoader(url)
+        documents = loader.load()
+        chunks = self.text_splitter.split_documents(documents)
+        self.vectorstore.add_documents(chunks)
+        return f"✅ Добавлено {len(chunks)} чанков"
+    except Exception as e:
+        return f"❌ Ошибка: {str(e)}"
+```
+
+**Что оборачивать:**
+- HTTP запросы (requests, WebBaseLoader)
+- Запросы к базам данных (Pinecone)
+- Запросы к LLM (OpenAI API)
+- Файловые операции
+
+---
+
+## 🎨 Best Practices
+
+### 1. Логирование
+
+```python
+# ✅ ПРАВИЛЬНО
+import logging
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+logger.info("Инициализация агента...")
+logger.error(f"Ошибка при обработке URL: {e}")
+```
+
+### 2. Константы
+
+```python
+# ✅ ПРАВИЛЬНО
+DEFAULT_CHUNK_SIZE = 1000
+DEFAULT_CHUNK_OVERLAP = 200
+DEFAULT_EMBEDDING_MODEL = "text-embedding-3-small"
+```
+
+### 3. Структура классов
+
+```python
+# ✅ ПРАВИЛЬНО
+class RAGAgent:
+    """Основной класс RAG-агента"""
+    
+    def __init__(self):
+        """Инициализация"""
+        self._load_env()
+        self._init_pinecone()
+        self._init_embeddings()
+        self._init_vectorstore()
+        self._init_agent()
+    
+    def _load_env(self):
+        """Приватный метод: загрузка переменных окружения"""
+        pass
+    
+    def process_url(self, url: str) -> str:
+        """Публичный метод: обработка URL"""
+        pass
+```
+
+### 4. Проверка обязательных переменных
+
+```python
+# ✅ ПРАВИЛЬНО
+REQUIRED_ENV_VARS = [
+    'OPENAI_API_KEY',
+    'PINECONE_API_KEY',
+    'PINECONE_INDEX_NAME'
+]
+
+for var in REQUIRED_ENV_VARS:
+    if not os.getenv(var):
+        raise ValueError(f"Переменная окружения {var} не установлена!")
+```
+
+---
+
+## 🚨 Типичные ошибки и решения
+
+### Ошибка 1: ImportError для PineconeVectorStore
+
+```python
+# ❌ ОШИБКА
+from langchain.vectorstores import Pinecone  # Не существует!
+
+# ✅ РЕШЕНИЕ
+from langchain_pinecone import PineconeVectorStore
+```
+
+### Ошибка 2: Конфликт версий pinecone
+
+```bash
+# ❌ ОШИБКА
+pip install pinecone-client
+
+# ✅ РЕШЕНИЕ
+pip uninstall pinecone-client
+pip install pinecone
+```
+
+### Ошибка 3: Неправильная инициализация Pinecone
+
+```python
+# ❌ ОШИБКА (старый способ)
+import pinecone
+pinecone.init(api_key="...", environment="...")
+
+# ✅ РЕШЕНИЕ (новый способ)
+from pinecone import Pinecone
+pc = Pinecone(api_key=os.getenv('PINECONE_API_KEY'))
+index = pc.Index("index-name")
+```
+
+### Ошибка 4: Отсутствие чанкинга
+
+```python
+# ❌ ОШИБКА - весь текст одним куском
+vectorstore.add_documents([Document(page_content=long_text)])
+
+# ✅ РЕШЕНИЕ - разбиваем на чанки
+text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000)
+chunks = text_splitter.split_documents(documents)
+vectorstore.add_documents(chunks)
+```
+
+---
+
+## 📚 Дополнительные рекомендации
+
+### Telegram Bot
+
+Если создаешь Telegram бота, используй современный синтаксис:
+
+```python
+# ✅ ПРАВИЛЬНО (python-telegram-bot 20+)
+from telegram import Update
+from telegram.ext import Application, CommandHandler, ContextTypes
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("Hello!")
+
+app = Application.builder().token(TOKEN).build()
+app.add_handler(CommandHandler("start", start))
+app.run_polling()
+```
+
+### Тестирование
+
+Добавляй простые тесты в `main.py`:
+
+```python
+def test_connection():
+    """Тест подключения к Pinecone"""
+    agent = RAGAgent()
+    results = agent.vectorstore.similarity_search("test", k=1)
+    print(f"✅ Подключение работает, найдено: {len(results)} документов")
+
+def test_url_processing():
+    """Тест обработки URL"""
+    agent = RAGAgent()
+    result = agent.process_url("https://example.com")
+    print(result)
+```
+
+---
+
+## ✅ Чеклист перед коммитом
+
+- [ ] Все импорты из правильных пакетов (`langchain_pinecone`, `langchain_openai`)
+- [ ] Используется `pinecone` (НЕ `pinecone-client`)
+- [ ] Все секреты в `.env` (не хардкод)
+- [ ] `.env` добавлен в `.gitignore`
+- [ ] Type hints во всех функциях
+- [ ] Docstrings на русском языке
+- [ ] Try-except для внешних вызовов
+- [ ] Чанкинг для длинных текстов
+- [ ] Декоратор `@tool` для всех инструментов агента
+
+---
+
+## 🎯 Итоговая архитектура
+
+```
+RAGAgent
+├── Pinecone (векторная база)
+│   ├── OpenAIEmbeddings (text-embedding-3-small)
+│   └── PineconeVectorStore
+├── LangChain Agent
+│   ├── ChatOpenAI (gpt-4o-mini)
+│   ├── Tools:
+│   │   ├── search_knowledge_base (@tool)
+│   │   ├── get_cat_fact (@tool)
+│   │   └── process_url (метод класса)
+│   └── AgentExecutor
+└── Telegram Bot (опционально)
+```
+
+---
+
+**Следуя этим правилам, ты создашь надежный, современный и рабочий RAG-агент! 🚀**
